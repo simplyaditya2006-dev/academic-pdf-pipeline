@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """
-Single-Engine Chromium + Playwright + Paged.js Renderer & Fail-Closed Auditor (v2).
-Fixes file:// CORS issues by serving over local 127.0.0.1 HTTP and awaiting
-window.PagedPolyfill.preview() deterministically for 1:1 preview-to-PDF parity.
+Single-Engine Chromium + Playwright + Paged.js Renderer & Fail-Closed Auditor (v3).
+- Local 127.0.0.1 HTTP server (eliminates file:// CORS blank-page bugs)
+- Deterministic window.PagedPolyfill.preview() await (no race conditions)
+- Real webfont verification via document.fonts (catches ugly Linux font fallback)
+- Per-page overflow, clipping, blank-page, font-floor (>=8pt), and bottom-gap fill-ratio audit
+- 1:1 preview PNG to A4 Portrait vector PDF parity verified via pypdf
 """
 import argparse
 import functools
@@ -60,7 +63,9 @@ def audit_and_render(
 
     report = {
         "html": str(html_abs),
-        "engine": "chromium-playwright-pagedjs-http",
+        "engine": "chromium-playwright-pagedjs-v3",
+        "theme": "default",
+        "loaded_fonts": [],
         "pagedjs_already_in_html": already_loads_pagedjs,
         "pagedjs_injected_by_runner": False,
         "console_errors": [],
@@ -96,20 +101,17 @@ def audit_and_render(
             page.on("console", lambda msg: report["console_errors"].append(msg.text) if msg.type == "error" else None)
             page.on("requestfailed", lambda req: report["failed_requests"].append({"url": req.url, "reason": str(req.failure)}))
 
-            # Prevent auto-start so we can await PagedPolyfill.preview() deterministically
             if inject_pagedjs and not already_loads_pagedjs:
                 page.add_init_script("window.PagedConfig = { auto: false };")
 
             page.goto(target_url, wait_until="networkidle")
 
-            # Wait for fonts and images before paginating
             page.evaluate("""async () => {
                 await document.fonts.ready;
                 const imgs = Array.from(document.images || []);
                 await Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(r => { img.onload = r; img.onerror = r; })));
             }""")
 
-            # Never double-load Paged.js
             if inject_pagedjs and not already_loads_pagedjs:
                 if pagedjs_local and pagedjs_local.exists():
                     page.add_script_tag(path=str(pagedjs_local.resolve()))
@@ -127,12 +129,18 @@ def audit_and_render(
                         }
                         await document.fonts.ready;
                     }""")
-                    page.wait_for_selector(".pagedjs_page", timeout=20000)
+                    page.wait_for_selector(".pagedjs_page", timeout=25000)
                     page.wait_for_timeout(400)
             elif already_loads_pagedjs:
                 page.wait_for_timeout(1500)
 
             audit_data = page.evaluate("""() => {
+                const theme = document.documentElement.getAttribute('data-theme') || 'editorial';
+                const loadedFonts = Array.from(document.fonts)
+                    .filter(f => f.status === 'loaded')
+                    .map(f => `${f.family.replace(/['"]/g, '')}:${f.weight}`);
+                const uniqueFonts = Array.from(new Set(loadedFonts));
+
                 const pagedNodes = Array.from(document.querySelectorAll('.pagedjs_page'));
                 const sheetNodes = pagedNodes.length > 0 ? pagedNodes : Array.from(document.querySelectorAll('.a4-page, section.page'));
                 const usesPaged = pagedNodes.length > 0;
@@ -148,6 +156,15 @@ def audit_and_render(
                     const words = text ? text.split(/\\s+/).length : 0;
                     const svgs = area.querySelectorAll('svg').length;
                     const imgs = area.querySelectorAll('img').length;
+
+                    // Estimate vertical content fill ratio to detect excessive bottom gaps
+                    let maxBottom = rect.top;
+                    area.querySelectorAll('h1, h2, h3, p, table, pre, figure, img, svg, .callout, li').forEach(el => {
+                        const r = el.getBoundingClientRect();
+                        if (r.height > 0 && r.bottom > maxBottom) maxBottom = r.bottom;
+                    });
+                    const usedHeight = Math.max(0, maxBottom - rect.top);
+                    const fillRatio = rect.height > 0 ? +(Math.min(1.0, usedHeight / rect.height)).toFixed(2) : 0;
 
                     const clippedChildren = [];
                     area.querySelectorAll('table, pre, figure, img, svg, .callout').forEach(el => {
@@ -168,6 +185,7 @@ def audit_and_render(
                         height_px: Math.round(rect.height),
                         horizontal_overflow_px: horizOverflow,
                         vertical_overflow_px: vertOverflow,
+                        fill_ratio: fillRatio,
                         word_count: words,
                         svg_count: svgs,
                         img_count: imgs,
@@ -177,7 +195,6 @@ def audit_and_render(
                     });
                 });
 
-                // Typography floor check (nothing < 8pt = 10.66px)
                 const fontViolations = [];
                 document.querySelectorAll('p, li, td, th, .callout, .badge').forEach(el => {
                     const txt = (el.innerText || '').trim();
@@ -190,18 +207,24 @@ def audit_and_render(
                 });
 
                 const dynamicCharts = ['echarts', 'Chart', 'Plotly', 'd3'].filter(k => typeof window[k] !== 'undefined');
-                return { usesPaged, pageCount: pages.length, pages, dynamicCharts, fontViolations: fontViolations.slice(0, 15) };
+                return { theme, uniqueFonts, usesPaged, pageCount: pages.length, pages, dynamicCharts, fontViolations: fontViolations.slice(0, 15) };
             }""")
 
+            report["theme"] = audit_data["theme"]
+            report["loaded_fonts"] = audit_data["uniqueFonts"]
             report["page_count"] = audit_data["pageCount"]
             report["pages"] = audit_data["pages"]
             report["font_floor_violations"] = audit_data["fontViolations"]
+
+            if not offline_strict and len(report["loaded_fonts"]) == 0:
+                report["warnings"].append("No custom webfonts loaded (fell back to system fonts). Check font link or bundle local fonts.")
 
             if audit_data["dynamicCharts"]:
                 report["critical_issues"].append(f"Dynamic JS charting libraries detected: {audit_data['dynamicCharts']}.")
             if audit_data["fontViolations"]:
                 report["critical_issues"].append(f"{len(audit_data['fontViolations'])} element(s) violate minimum 8pt font floor.")
 
+            total_pages = len(audit_data["pages"])
             for pg in audit_data["pages"]:
                 pno = pg["page_number"]
                 if pg["horizontal_overflow_px"] > 2:
@@ -212,6 +235,8 @@ def audit_and_render(
                     report["critical_issues"].append(f"Page {pno}: blank page detected")
                 elif pg["is_low_content"]:
                     report["warnings"].append(f"Page {pno}: low content ({pg['word_count']} words) - check pagination split")
+                if total_pages > 1 and pno < total_pages and pg["fill_ratio"] < 0.45:
+                    report["warnings"].append(f"Page {pno}: excessive bottom gap detected (fill_ratio={pg['fill_ratio']})")
                 if pg["clipped_children"]:
                     report["critical_issues"].append(f"Page {pno}: {len(pg['clipped_children'])} clipped child element(s)")
 
@@ -273,7 +298,10 @@ def audit_and_render(
     report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps({
         "passed": report["passed"],
+        "theme": report["theme"],
+        "loaded_fonts": report["loaded_fonts"],
         "page_count": report["page_count"],
+        "pages_summary": [{"p": p["page_number"], "fill": p["fill_ratio"], "words": p["word_count"], "ovf_x": p["horizontal_overflow_px"], "ovf_y": p["vertical_overflow_px"]} for p in report["pages"]],
         "critical_issues": report["critical_issues"],
         "warnings": report["warnings"],
         "console_errors": report["console_errors"],

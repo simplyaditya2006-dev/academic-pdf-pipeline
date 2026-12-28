@@ -1,8 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="editorial">
 <head>
   <meta charset="UTF-8" />
   <title>Unit 1: Generative AI Fundamentals - HTML Master Starter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Kalam:wght@400;700&family=Newsreader:opsz,wght@6..72,600;6..72,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./tokens.css" />
 </head>
 <body>
@@ -10,12 +13,12 @@
 
   <header>
     <h1>Unit 1: Generative AI Fundamentals</h1>
-    <p><span class="badge">Pipeline Verification Starter</span> Single-engine Chromium + Playwright + Paged.js template. Replace with verified <code>1.0-1.12</code> NotebookLM-grounded content before final PDF approval.</p>
+    <p><span class="badge">Pipeline Verification Starter</span> <span class="hand-note">Single-Engine Editorial Preview</span> — Chromium + Playwright + Paged.js template with verified print typography (<code>Newsreader</code> + <code>Plus Jakarta Sans</code> + <code>Kalam</code> accents).</p>
   </header>
 
   <section>
     <h2>1.0 Pipeline Readiness Check (1:1 Parity Contract)</h2>
-    <p>Is starter file ka purpose sirf Google Colab aur GitHub Actions par Chromium + Paged.js pagination, typography floor (<code>&gt;= 9.5pt</code>), aur overflow audit ko verify karna hai. Actual Unit 1 study notes NotebookLM source reading complete hone ke baad isi master structure mein fill honge.</p>
+    <p>Is starter file ka purpose Google Colab aur GitHub Actions par real print fonts, Chromium + Paged.js pagination, typography floor (<code>&gt;= 9.5pt</code>), bottom-gap fill ratio, aur overflow audit verify karna hai. Actual Unit 1 study notes NotebookLM source reading ke baad isi master structure mein fill honge.</p>
 
     <div class="callout callout-confusion">
       <strong>Confusion Area:</strong> Preview aur PDF export kabhi alag engines par mat chalao. Chromium preview PNGs aur final PDF dono ek hi Playwright run se aane chahiye.
@@ -39,14 +42,14 @@
       </thead>
       <tbody>
         <tr>
-          <td>Layout Parity</td>
-          <td>Single Chromium + Paged.js engine</td>
-          <td>0px horizontal/vertical overflow</td>
+          <td>Typography Lock</td>
+          <td><code>document.fonts</code> verification</td>
+          <td>Real webfonts loaded, nothing &lt; 8pt</td>
         </tr>
         <tr>
-          <td>Page Integrity</td>
-          <td>Blank &amp; clipped element scan</td>
-          <td>0 blank pages, 0 clipped children</td>
+          <td>Layout Parity</td>
+          <td>Single Chromium + Paged.js engine</td>
+          <td>0px overflow, balanced page fill ratio</td>
         </tr>
         <tr>
           <td>PDF Verification</td>

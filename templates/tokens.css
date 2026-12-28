@@ -1,15 +1,17 @@
 /* ==========================================================================
    Hallmark + Unslop Academic Print Design Floor (A4 Portrait, 1:1 Parity)
-   All colours and fonts MUST live in :root tokens.
+   3 Instant Switchable Themes via <html data-theme="editorial | notebook | latex">
+   All colours and fonts live strictly inside :root / theme token blocks.
    ========================================================================== */
-:root {
+:root,
+html[data-theme="editorial"] {
   --paper: #ffffff;
-  --surface-subtle: #f7f8fa;
-  --surface-code: #f4f5f7;
-  --ink-primary: #161b22;
-  --ink-secondary: #424a53;
-  --ink-muted: #57606a;
-  --border-hairline: #d8dee4;
+  --surface-subtle: #f6f8fa;
+  --surface-code: #f3f4f6;
+  --ink-primary: #141923;
+  --ink-secondary: #3b4454;
+  --ink-muted: #5c6678;
+  --border-hairline: #d6dce5;
   --accent-unit: #1d4ed8;
   --accent-unit-soft: #eff6ff;
 
@@ -20,21 +22,50 @@
   --flag-border: #b91c1c;
   --flag-bg: #fef2f2;
 
-  --font-display: "Georgia", "Times New Roman", serif;
-  --font-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", "Consolas", monospace;
-  --font-hand: "Kalam", "Segoe Print", cursive;
+  --font-display: "Newsreader", Georgia, serif;
+  --font-body: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, monospace;
+  --font-hand: "Kalam", cursive;
 
   --text-body: 10pt;
   --text-small: 8.5pt;
-  --text-h1: 18pt;
+  --text-h1: 18.5pt;
   --text-h2: 13pt;
   --text-h3: 11pt;
+  --line-height: 1.54;
+}
+
+/* Theme 2: Warm Study Notebook */
+html[data-theme="notebook"] {
+  --paper: #fffdf8;
+  --surface-subtle: #f8f4ea;
+  --surface-code: #f3eee3;
+  --ink-primary: #1f2421;
+  --ink-secondary: #3d4641;
+  --ink-muted: #616b65;
+  --border-hairline: #dfd8c8;
+  --accent-unit: #0f766e;
+  --accent-unit-soft: #f0fdfa;
+}
+
+/* Theme 3: Classic Minimal LaTeX Paper */
+html[data-theme="latex"] {
+  --paper: #ffffff;
+  --surface-subtle: #fafafa;
+  --surface-code: #f5f5f5;
+  --ink-primary: #111111;
+  --ink-secondary: #2e2e2e;
+  --ink-muted: #555555;
+  --border-hairline: #cccccc;
+  --accent-unit: #111111;
+  --accent-unit-soft: #f2f2f2;
+  --font-body: "Newsreader", Georgia, serif;
 }
 
 @page {
   size: A4 portrait;
   margin: 16mm 14mm 16mm 14mm;
+  background: var(--paper);
   @top-left {
     content: string(unit-title);
     font-family: var(--font-body);
@@ -56,7 +87,7 @@ html, body {
   color: var(--ink-primary);
   font-family: var(--font-body);
   font-size: var(--text-body);
-  line-height: 1.52;
+  line-height: var(--line-height);
   overflow-x: clip;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
@@ -78,6 +109,7 @@ h1, h2, h3 {
 h1 {
   font-family: var(--font-display);
   font-size: var(--text-h1);
+  font-weight: 700;
   margin: 0 0 6pt 0;
   padding-bottom: 6pt;
   border-bottom: 2px solid var(--accent-unit);
@@ -86,6 +118,7 @@ h1 {
 h2 {
   font-family: var(--font-display);
   font-size: var(--text-h2);
+  font-weight: 600;
   margin: 14pt 0 6pt 0;
   padding-left: 8pt;
   border-left: 3px solid var(--accent-unit);
@@ -93,6 +126,7 @@ h2 {
 
 h3 {
   font-size: var(--text-h3);
+  font-weight: 600;
   margin: 10pt 0 4pt 0;
 }
 
@@ -102,6 +136,7 @@ h3 {
   color: var(--accent-unit);
 }
 
+/* Three-line academic tables */
 table {
   width: 100%;
   max-width: 100%;
@@ -113,13 +148,13 @@ table {
 thead th {
   text-align: left;
   font-weight: 600;
-  padding: 5pt 6pt;
+  padding: 5.5pt 6pt;
   border-top: 1.5px solid var(--ink-primary);
   border-bottom: 1px solid var(--ink-primary);
   background: var(--surface-subtle);
 }
 tbody td {
-  padding: 5pt 6pt;
+  padding: 5.5pt 6pt;
   border-bottom: 0.5px solid var(--border-hairline);
   vertical-align: top;
 }
@@ -140,7 +175,7 @@ tbody tr:last-child td {
 
 .badge {
   display: inline-block;
-  padding: 1pt 6pt;
+  padding: 1.5pt 6pt;
   border-radius: 3px;
   font-size: var(--text-small);
   font-weight: 600;
