@@ -32,6 +32,11 @@ jobs:
           playwright install chromium
           playwright install-deps chromium
 
+      - name: Run Completeness Gate
+        run: |
+          HTML_TARGET="${{ github.event.inputs.html_file || 'templates/unit1_starter.html' }}"
+          python scripts/verify_completeness.py "$HTML_TARGET" --sections 1.0
+
       - name: Run Single-Engine Chromium Audit
         run: |
           HTML_TARGET="${{ github.event.inputs.html_file || 'templates/unit1_starter.html' }}"
