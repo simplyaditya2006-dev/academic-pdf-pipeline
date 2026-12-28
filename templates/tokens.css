@@ -1,0 +1,172 @@
+/* ==========================================================================
+   Hallmark + Unslop Academic Print Design Floor (A4 Portrait, 1:1 Parity)
+   All colours and fonts MUST live in :root tokens.
+   ========================================================================== */
+:root {
+  --paper: #ffffff;
+  --surface-subtle: #f7f8fa;
+  --surface-code: #f4f5f7;
+  --ink-primary: #161b22;
+  --ink-secondary: #424a53;
+  --ink-muted: #57606a;
+  --border-hairline: #d8dee4;
+  --accent-unit: #1d4ed8;
+  --accent-unit-soft: #eff6ff;
+
+  --trap-border: #b45309;
+  --trap-bg: #fffbeb;
+  --confusion-border: #1d4ed8;
+  --confusion-bg: #eff6ff;
+  --flag-border: #b91c1c;
+  --flag-bg: #fef2f2;
+
+  --font-display: "Georgia", "Times New Roman", serif;
+  --font-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Consolas", monospace;
+  --font-hand: "Kalam", "Segoe Print", cursive;
+
+  --text-body: 10pt;
+  --text-small: 8.5pt;
+  --text-h1: 18pt;
+  --text-h2: 13pt;
+  --text-h3: 11pt;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 16mm 14mm 16mm 14mm;
+  @top-left {
+    content: string(unit-title);
+    font-family: var(--font-body);
+    font-size: 8pt;
+    color: var(--ink-muted);
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-family: var(--font-body);
+    font-size: 8pt;
+    color: var(--ink-muted);
+  }
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink-primary);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: 1.52;
+  overflow-x: clip;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.unit-running-title {
+  string-set: unit-title content(text);
+  display: none;
+}
+
+h1, h2, h3 {
+  color: var(--ink-primary);
+  overflow-wrap: break-word;
+  min-width: 0;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+h1 {
+  font-family: var(--font-display);
+  font-size: var(--text-h1);
+  margin: 0 0 6pt 0;
+  padding-bottom: 6pt;
+  border-bottom: 2px solid var(--accent-unit);
+}
+
+h2 {
+  font-family: var(--font-display);
+  font-size: var(--text-h2);
+  margin: 14pt 0 6pt 0;
+  padding-left: 8pt;
+  border-left: 3px solid var(--accent-unit);
+}
+
+h3 {
+  font-size: var(--text-h3);
+  margin: 10pt 0 4pt 0;
+}
+
+.hand-note {
+  font-family: var(--font-hand);
+  font-size: 10.5pt;
+  color: var(--accent-unit);
+}
+
+table {
+  width: 100%;
+  max-width: 100%;
+  border-collapse: collapse;
+  margin: 8pt 0 12pt 0;
+  font-size: 9.2pt;
+  break-inside: avoid;
+}
+thead th {
+  text-align: left;
+  font-weight: 600;
+  padding: 5pt 6pt;
+  border-top: 1.5px solid var(--ink-primary);
+  border-bottom: 1px solid var(--ink-primary);
+  background: var(--surface-subtle);
+}
+tbody td {
+  padding: 5pt 6pt;
+  border-bottom: 0.5px solid var(--border-hairline);
+  vertical-align: top;
+}
+tbody tr:last-child td {
+  border-bottom: 1.5px solid var(--ink-primary);
+}
+
+.callout {
+  padding: 8pt 10pt;
+  margin: 8pt 0;
+  border-left: 3px solid var(--accent-unit);
+  background: var(--surface-subtle);
+  break-inside: avoid;
+}
+.callout-trap { border-left-color: var(--trap-border); background: var(--trap-bg); }
+.callout-confusion { border-left-color: var(--confusion-border); background: var(--confusion-bg); }
+.callout-flag { border-left-color: var(--flag-border); background: var(--flag-bg); }
+
+.badge {
+  display: inline-block;
+  padding: 1pt 6pt;
+  border-radius: 3px;
+  font-size: var(--text-small);
+  font-weight: 600;
+  background: var(--accent-unit-soft);
+  color: var(--accent-unit);
+  margin-right: 4pt;
+}
+
+img, svg, pre {
+  max-width: 100%;
+  height: auto;
+  break-inside: avoid;
+}
+
+pre {
+  background: var(--surface-code);
+  padding: 8pt;
+  font-family: var(--font-mono);
+  font-size: 8.5pt;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.two-col-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10pt;
+  break-inside: avoid;
+}

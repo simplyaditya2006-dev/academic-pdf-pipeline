@@ -1,0 +1,49 @@
+name: Chromium PDF Audit & Preview
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      html_file:
+        description: 'Path to HTML master file'
+        required: true
+        default: 'templates/unit1_starter.html'
+      export_pdf:
+        description: 'Export PDF (only after preview approval)'
+        required: true
+        default: 'false'
+
+jobs:
+  audit-and-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Playwright, Chromium & pypdf
+        run: |
+          pip install playwright pypdf
+          playwright install chromium
+          playwright install-deps chromium
+
+      - name: Run Single-Engine Chromium Audit
+        run: |
+          HTML_TARGET="${{ github.event.inputs.html_file || 'templates/unit1_starter.html' }}"
+          if [ "${{ github.event.inputs.export_pdf }}" = "true" ]; then
+            python scripts/render_and_audit.py "$HTML_TARGET" --out-dir build --export-pdf
+          else
+            python scripts/render_and_audit.py "$HTML_TARGET" --out-dir build --check-only
+          fi
+
+      - name: Upload Preview Screenshots, Audit Report & PDF
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chromium-pdf-audit-artifacts
+          path: build/
