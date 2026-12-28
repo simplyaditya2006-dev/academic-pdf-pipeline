@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Single-Engine Chromium + Playwright + Paged.js Renderer & Fail-Closed Auditor (v3).
+Single-Engine Chromium + Playwright + Paged.js Renderer & Fail-Closed Auditor (v3.1).
 - Local 127.0.0.1 HTTP server (eliminates file:// CORS blank-page bugs)
 - Deterministic window.PagedPolyfill.preview() await (no race conditions)
 - Real webfont verification via document.fonts (catches ugly Linux font fallback)
-- Per-page overflow, clipping, blank-page, font-floor (>=8pt), and bottom-gap fill-ratio audit
+- Per-page overflow, clipping, blank-page, font-floor (>=8pt), and STRICT bottom-gap fill_ratio audit
 - 1:1 preview PNG to A4 Portrait vector PDF parity verified via pypdf
 """
 import argparse
@@ -63,7 +63,7 @@ def audit_and_render(
 
     report = {
         "html": str(html_abs),
-        "engine": "chromium-playwright-pagedjs-v3",
+        "engine": "chromium-playwright-pagedjs-v3.1",
         "theme": "default",
         "loaded_fonts": [],
         "pagedjs_already_in_html": already_loads_pagedjs,
@@ -157,9 +157,8 @@ def audit_and_render(
                     const svgs = area.querySelectorAll('svg').length;
                     const imgs = area.querySelectorAll('img').length;
 
-                    // Estimate vertical content fill ratio to detect excessive bottom gaps
                     let maxBottom = rect.top;
-                    area.querySelectorAll('h1, h2, h3, p, table, pre, figure, img, svg, .callout, li').forEach(el => {
+                    area.querySelectorAll('h1, h2, h3, p, table, pre, figure, img, svg, .callout, li, .two-col-grid').forEach(el => {
                         const r = el.getBoundingClientRect();
                         if (r.height > 0 && r.bottom > maxBottom) maxBottom = r.bottom;
                     });
@@ -217,7 +216,7 @@ def audit_and_render(
             report["font_floor_violations"] = audit_data["fontViolations"]
 
             if not offline_strict and len(report["loaded_fonts"]) == 0:
-                report["warnings"].append("No custom webfonts loaded (fell back to system fonts). Check font link or bundle local fonts.")
+                report["warnings"].append("No custom webfonts loaded (fell back to system fonts).")
 
             if audit_data["dynamicCharts"]:
                 report["critical_issues"].append(f"Dynamic JS charting libraries detected: {audit_data['dynamicCharts']}.")
@@ -235,8 +234,12 @@ def audit_and_render(
                     report["critical_issues"].append(f"Page {pno}: blank page detected")
                 elif pg["is_low_content"]:
                     report["warnings"].append(f"Page {pno}: low content ({pg['word_count']} words) - check pagination split")
-                if total_pages > 1 and pno < total_pages and pg["fill_ratio"] < 0.45:
-                    report["warnings"].append(f"Page {pno}: excessive bottom gap detected (fill_ratio={pg['fill_ratio']})")
+                # Strict non-final page bottom-gap guard
+                if total_pages > 1 and pno < total_pages:
+                    if pg["fill_ratio"] < 0.65:
+                        report["critical_issues"].append(f"Page {pno}: severe bottom gap detected (fill_ratio={pg['fill_ratio']} < 0.65)")
+                    elif pg["fill_ratio"] < 0.78:
+                        report["warnings"].append(f"Page {pno}: moderate bottom gap (fill_ratio={pg['fill_ratio']} < 0.78)")
                 if pg["clipped_children"]:
                     report["critical_issues"].append(f"Page {pno}: {len(pg['clipped_children'])} clipped child element(s)")
 
